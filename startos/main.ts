@@ -1,5 +1,5 @@
-import { createHash } from 'crypto'
-import { FileHelper } from '@start9labs/start-sdk'
+import { pbkdf2Sync } from 'crypto'
+import { FileHelper, utils } from '@start9labs/start-sdk'
 import { manifest as filebrowserManifest } from 'filebrowser-quantum-startos/startos/manifest'
 import { manifest as nextexplorerManifest } from 'nextexplorer-startos/startos/manifest'
 import { manifest as radarrManifest } from 'radarr-startos/startos/manifest'
@@ -134,16 +134,23 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const sonarr = await arrSettings('sonarr')
   const radarr = await arrSettings('radarr')
 
-  // Bazarr stores the bare MD5 of the password; an empty value matches no login.
+  // Reuse the salt so an ordinary restart leaves Bazarr's login sessions valid.
+  const storedHash = await configYaml.read((c) => c.auth.password).once()
+  const salt =
+    (typeof storedHash === 'string' &&
+      /^pbkdf2:sha256:600000\$([a-zA-Z0-9]{16})\$/.exec(storedHash)?.[1]) ||
+    utils.getDefaultString({ charset: 'a-z,A-Z,0-9', len: 16 })
+  const password = store.adminPassword
+    ? `pbkdf2:sha256:600000$${salt}$${pbkdf2Sync(store.adminPassword, salt, 600000, 32, 'sha256').toString('hex')}`
+    : ''
+
   await configYaml.merge(effects, {
     ...(sonarr && { sonarr }),
     ...(radarr && { radarr }),
     auth: {
       type: 'form',
       username: adminUsername,
-      password: store.adminPassword
-        ? createHash('md5').update(store.adminPassword).digest('hex')
-        : '',
+      password,
     },
     general: {
       ip: '*',

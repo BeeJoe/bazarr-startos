@@ -79,25 +79,25 @@ Two models.
 | `store.json`         | JSON   | Yes — `FileHelper.json` | Install init, the actions                     |
 | `config/config.yaml` | YAML   | Yes — `FileHelper.yaml` | Install init, then `setupMain` on every start |
 
-| `store.json` key | Set by             | Notes                                         |
-| ---------------- | ------------------ | --------------------------------------------- |
-| `adminPassword`  | Set Admin Password | Plaintext; hashed into `config.yaml` on start |
+| `store.json` key | Set by             | Notes                                            |
+| ---------------- | ------------------ | ------------------------------------------------ |
+| `adminPassword`  | Set Admin Password | Plaintext; hashed into `config.yaml` on start    |
 | `mediaSources`   | Media Storage      | Zero or more of `filebrowser` and `nextexplorer` |
-| `connectedApps`  | Connect Apps       | `sonarr`, `radarr`, or both                   |
+| `connectedApps`  | Connect Apps       | `sonarr`, `radarr`, or both                      |
 
 `config.yaml` is Bazarr's own file and Bazarr rewrites it whenever settings are saved. The package writes only these keys:
 
-| Key                                                               | When                         | Value                                                         |
-| ----------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------- |
-| `auth.type`                                                       | Every start                  | `form`                                                        |
-| `auth.username`                                                   | Every start                  | `admin`                                                       |
-| `auth.password`                                                   | Every start                  | MD5 hex of `store.json` `adminPassword`, or empty while unset |
-| `general.ip`, `general.port`, `general.base_url`                  | Every start                  | `*`, `6767`, empty                                            |
-| `general.use_sonarr`, `general.use_radarr`                        | Every start                  | Whether the app is connected, installed and has an API key    |
-| `sonarr.*`, `radarr.*`: `ip`, `port`, `base_url`, `ssl`, `apikey` | Every start, while connected | The app's bridge address and published API key                |
-| `analytics.enabled`                                               | Install only                 | `false`                                                       |
+| Key                                                               | When                         | Value                                                           |
+| ----------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------- |
+| `auth.type`                                                       | Every start                  | `form`                                                          |
+| `auth.username`                                                   | Every start                  | `admin`                                                         |
+| `auth.password`                                                   | Every start                  | Salted PBKDF2-SHA256 hash of `adminPassword`, or empty if unset |
+| `general.ip`, `general.port`, `general.base_url`                  | Every start                  | `*`, `6767`, empty                                              |
+| `general.use_sonarr`, `general.use_radarr`                        | Every start                  | Whether the app is connected, installed and has an API key      |
+| `sonarr.*`, `radarr.*`: `ip`, `port`, `base_url`, `ssl`, `apikey` | Every start, while connected | The app's bridge address and published API key                  |
+| `analytics.enabled`                                               | Install only                 | `false`                                                         |
 
-**Writing `auth` before Bazarr's first boot is what closes the web UI.** Out of the box Bazarr has no authentication, so whoever loads the UI first owns it. Bazarr compares a login against the bare MD5 of the submitted password; an empty `auth.password` matches nothing, so the UI stays locked until Set Admin Password runs.
+**Writing `auth` before Bazarr's first boot is what closes the web UI.** Out of the box Bazarr has no authentication, so whoever loads the UI first owns it. The package uses Bazarr’s Werkzeug password format with 600,000 iterations of PBKDF2-SHA256. It reuses the salt across restarts. An empty `auth.password` matches no login.
 
 Everything else in `config.yaml`, and every setting in the UI — languages, profiles, providers, scoring, schedules — is yours. Bazarr's own API key (`auth.apikey`) is generated by Bazarr and left alone.
 
@@ -141,7 +141,7 @@ Three actions, all available whether or not Bazarr is running. Each writes `stor
 ### Set Admin Password / Reset Admin Password
 
 - **When:** once at setup; again to rotate the password.
-- **What it changes:** `adminPassword` in `store.json`; its MD5 goes into `config.yaml` on the restart.
+- **What it changes:** `adminPassword` in `store.json`; Bazarr receives the new salted hash in `config.yaml` on restart.
 - **Cost:** seconds, then a restart.
 - **Repeat safety:** safe; each run replaces the password, the old one stops working, and StartOS asks for confirmation once a password exists.
 - **Outputs:** username `admin` and the password, masked and copyable.
@@ -163,11 +163,11 @@ Three actions, all available whether or not Bazarr is running. Each writes `stor
 
 ## Tasks
 
-| Task               | Raised when                                           | Severity  | Cleared by                                      |
-| ------------------ | ----------------------------------------------------- | --------- | ----------------------------------------------- |
-| Set Admin Password | No password in `store.json`                           | critical  | Running the action                              |
+| Task               | Raised when                                           | Severity  | Cleared by                                           |
+| ------------------ | ----------------------------------------------------- | --------- | ---------------------------------------------------- |
+| Set Admin Password | No password in `store.json`                           | critical  | Running the action                                   |
 | Media Storage      | No file manager selected and no shared volume granted | critical  | Selecting a file manager or granting a shared volume |
-| Connect Apps       | No app selected                                       | important | Running the action                              |
+| Connect Apps       | No app selected                                       | important | Running the action                                   |
 
 ## Health Checks
 

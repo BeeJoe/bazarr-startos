@@ -15,7 +15,7 @@ export const manifest = setupManifest({
   sharedVolumes: true,
   images: {
     bazarr: {
-      source: { dockerTag: 'lscr.io/linuxserver/bazarr:v1.6.2-ls372' },
+      source: { dockerTag: 'lscr.io/linuxserver/bazarr:v1.6.3-ls377' },
       arch: ['x86_64', 'aarch64'],
     },
   },
