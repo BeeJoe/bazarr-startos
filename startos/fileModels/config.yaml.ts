@@ -8,7 +8,11 @@ export const configYaml = FileHelper.yaml(
   z.looseObject({
     analytics: section,
     auth: section,
-    general: section,
+    general: z
+      .looseObject({
+        allowed_hosts: z.array(z.string()).catch([]),
+      })
+      .catch({ allowed_hosts: [] }),
     sonarr: section,
     radarr: section,
   }),

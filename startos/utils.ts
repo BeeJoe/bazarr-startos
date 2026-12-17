@@ -13,6 +13,17 @@ import { i18n } from './i18n'
 export const uiPort = 6767
 export const uiHostId = 'ui-multi'
 export const adminUsername = 'admin'
+
+// Bazarr treats a leading dot as a suffix match and a lone * disables checking.
+export const exactHosts = (entries: string[]) =>
+  [
+    ...new Set(
+      entries
+        .map((entry) => entry.trim().toLowerCase().replace(/\.+$/, ''))
+        .filter((host) => host && !host.includes('*') && !host.startsWith('.')),
+    ),
+  ].sort()
+
 // Shared media paths must match Sonarr, Radarr and Jellyfin.
 export const filebrowserMountpoint = '/mnt/filebrowser'
 export const nextexplorerMountpoint = '/mnt/nextexplorer'

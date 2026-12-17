@@ -5,6 +5,7 @@ export const mediaSource = z.enum(['filebrowser', 'nextexplorer'])
 
 const shape = z.looseObject({
   adminPassword: z.string().nullable().catch(null),
+  managedHosts: z.array(z.string()).optional(),
   mediaSources: z.array(mediaSource).catch([]),
   connectedApps: z.array(z.enum(['sonarr', 'radarr'])).catch([]),
 })
