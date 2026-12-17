@@ -12,10 +12,12 @@ import {
   adminUsername,
   ArrId,
   arrApps,
+  exactHosts,
   filebrowserMountpoint,
   nextexplorerMountpoint,
   publicMountpoint,
   sharedVolumePath,
+  uiHostId,
   uiPort,
 } from './utils'
 
@@ -134,8 +136,28 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const sonarr = await arrSettings('sonarr')
   const radarr = await arrSettings('radarr')
 
+  const hosts = await sdk.host
+    .getOwn(effects, uiHostId, (host) => {
+      const ui = host?.bindings[uiPort]?.interfaces['ui']
+      return exactHosts([
+        'localhost',
+        '127.0.0.1',
+        '::1',
+        ...(ui?.addressInfo.hostnames.map((address) => address.hostname) ?? []),
+      ])
+    })
+    .const()
+
+  // Adopt matching entries on first upgrade. Later, remove only names we added.
+  const previous = (await storeJson.read((s) => s.managedHosts).once()) ?? hosts
+  const config = await configYaml.read().once()
+  const manual = exactHosts(config?.general.allowed_hosts ?? []).filter(
+    (host) => !previous.includes(host),
+  )
+  const managedHosts = hosts.filter((host) => !manual.includes(host))
+
   // Reuse the salt so an ordinary restart leaves Bazarr's login sessions valid.
-  const storedHash = await configYaml.read((c) => c.auth.password).once()
+  const storedHash = config?.auth.password
   const salt =
     (typeof storedHash === 'string' &&
       /^pbkdf2:sha256:600000\$([a-zA-Z0-9]{16})\$/.exec(storedHash)?.[1]) ||
@@ -153,6 +175,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
       password,
     },
     general: {
+      allowed_hosts: [...managedHosts, ...manual],
       ip: '*',
       port: uiPort,
       base_url: '',
@@ -160,6 +183,19 @@ export const main = sdk.setupMain(async ({ effects }) => {
       use_radarr: !!radarr,
     },
   })
+
+  await storeJson.merge(effects, { managedHosts })
+
+  // Reapply missing required names or unsafe edits without watching unrelated settings.
+  await configYaml
+    .read(({ general: { allowed_hosts } }) => {
+      const exact = exactHosts(allowed_hosts)
+      return (
+        exact.length === allowed_hosts.length &&
+        hosts.every((host) => exact.includes(host))
+      )
+    })
+    .const(effects)
 
   return sdk.Daemons.of(effects)
     .addDaemon('primary', {
