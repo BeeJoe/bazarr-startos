@@ -22,7 +22,4 @@ docker manifest inspect lscr.io/linuxserver/bazarr:<tag> | jq -r '.manifests[].p
 
 ## Applying the bump
 
-1. Read Bazarr's release notes (`gh release view -R morpheus65535/bazarr v<version>`) between the old and new versions. Check that `config/config.yaml` still has the `auth`, `general`, `sonarr` and `radarr` keys `startos/main.ts` writes, and compare the password format in `startos/main.ts` with `PASSWORD_HASH_METHOD` and `verify_password` in `bazarr/app/config.py`. Verify sign-in before and after a restart, then reset the password and check that only the new password works.
-2. Edit `dockerTag` in `startos/manifest/index.ts`.
-3. Edit `startos/versions/current.ts`: the version is the Bazarr version without the `v` and `-ls` parts (`'1.6.3:0'`). A new LinuxServer build of the same Bazarr version is a downstream revision bump (`:1`).
-4. Keep the shared media mount points unchanged.
+Set `images.bazarr.source.dockerTag` in `startos/manifest/index.ts` to the full LinuxServer tag, including the leading `v` and `-ls` build suffix.

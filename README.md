@@ -12,7 +12,7 @@
 [Bazarr](https://github.com/morpheus65535/bazarr) is a companion to Sonarr and Radarr: it follows their libraries, downloads subtitles in the languages you choose from dozens of providers, and saves them next to each episode and movie. This package owns Bazarr's admin login, closes the open-by-default web UI, connects Bazarr to Sonarr and Radarr on the same server with the API keys they publish, and mounts FileBrowser Quantum or NextExplorer at the same paths Sonarr, Radarr and Jellyfin use.
 
 - **Upstream repo:** <https://github.com/morpheus65535/bazarr>
-- **Wrapper repo:** <https://github.com/Start9Labs/bazarr-startos>
+- **Wrapper repo:** <https://github.com/BeeJoe/bazarr-startos>
 
 ---
 
